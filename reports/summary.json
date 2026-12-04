@@ -1,0 +1,36 @@
+{
+  "raw_rows": 300300,
+  "clean_rows": 297733,
+  "raw_revenue": 10530742.03000028,
+  "clean_revenue": 10545890.210000187,
+  "dq": {
+    "duplicate_row": 300,
+    "negative_amounts": 1500,
+    "outside_month": 250,
+    "dropoff_before_pickup": 400,
+    "implausible_distance": 121,
+    "zero_distance_with_fare": 1993,
+    "null_passenger_count": 9005,
+    "total_mismatch": 2296
+  },
+  "truth": {
+    "negative_amounts": 1500,
+    "zero_distance_with_fare": 2000,
+    "dropoff_before_pickup": 400,
+    "outside_month": 250,
+    "null_passenger_count": 9000,
+    "implausible_distance": 120,
+    "total_mismatch": 800,
+    "duplicate_rows": 300
+  },
+  "headline": {
+    "trips": 297733.0,
+    "revenue": 10545890.210000187,
+    "avg_fare": 26.27974514078054,
+    "revenue_per_mile": 11.827004593851196,
+    "avg_trip_minutes": 23.236865804820827,
+    "avg_speed_mph": 7.733128151119244,
+    "card_tip_rate": 0.1887912516734533,
+    "card_share": 0.7785783822869591
+  }
+}

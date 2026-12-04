@@ -1,0 +1,42 @@
+# Semantic layer for taxi operations KPIs.
+# Measures are aggregations over the clean trip view; metrics combine measures.
+# Dimensions are columns or SQL expressions available for slicing.
+
+source: trips_clean          # view created after data-quality rules run
+time_dimension: pickup_ts
+
+dimensions:
+  pickup_borough:  { sql: pu.Borough,  join: zones_pu }
+  dropoff_borough: { sql: dz.Borough,  join: zones_do }
+  pickup_zone:     { sql: pu.Zone,     join: zones_pu }
+  payment:         { sql: "CASE payment_type WHEN 1 THEN 'card' WHEN 2 THEN 'cash' ELSE 'other' END" }
+  vendor:          { sql: "CAST(VendorID AS VARCHAR)" }
+  hour_of_day:     { sql: "EXTRACT(hour FROM pickup_ts)" }
+  is_weekend:      { sql: "dayofweek(pickup_ts) IN (0, 6)" }
+  is_airport:      { sql: "pu.service_zone = 'Airports'", join: zones_pu }
+
+joins:
+  zones_pu: "LEFT JOIN zones pu ON t.PULocationID = pu.LocationID"
+  zones_do: "LEFT JOIN zones dz ON t.DOLocationID = dz.LocationID"
+
+measures:
+  trips:            { agg: count, sql: "*" }
+  revenue:          { agg: sum,   sql: total_amount, description: "Gross amount paid incl. surcharges and tips" }
+  fare:             { agg: sum,   sql: fare_amount }
+  tips:             { agg: sum,   sql: tip_amount }
+  card_fare:        { agg: sum,   sql: "CASE WHEN payment_type = 1 THEN fare_amount ELSE 0 END" }
+  card_tips:        { agg: sum,   sql: "CASE WHEN payment_type = 1 THEN tip_amount ELSE 0 END" }
+  miles:            { agg: sum,   sql: trip_distance }
+  trip_minutes:     { agg: sum,   sql: "date_diff('second', pickup_ts, dropoff_ts) / 60.0" }
+  passengers:       { agg: sum,   sql: passenger_count }
+
+metrics:
+  trips:            { expr: trips,                          format: int,   description: "Completed trips" }
+  revenue:          { expr: revenue,                        format: usd }
+  avg_fare:         { expr: fare / trips,                   format: usd }
+  revenue_per_mile: { expr: revenue / miles,                format: usd }
+  avg_trip_minutes: { expr: trip_minutes / trips,           format: float }
+  avg_speed_mph:    { expr: miles / (trip_minutes / 60),    format: float }
+  card_tip_rate:    { expr: "card_tips / NULLIF(card_fare, 0)", format: pct,
+                      description: "Tips as a share of fare, card payments only (cash tips are not recorded)" }
+  card_share:       { expr: card_fare / fare,               format: pct }

@@ -1,0 +1,35 @@
+# Data-quality rules. Each predicate selects the BAD rows.
+# severity: block = row excluded from trips_clean; warn = kept and reported.
+rules:
+  - name: duplicate_row
+    severity: block
+    description: Exact duplicate of an earlier record
+    sql: "row_number() OVER (PARTITION BY VendorID, tpep_pickup_datetime, tpep_dropoff_datetime, PULocationID, DOLocationID, total_amount, trip_distance) > 1"
+  - name: negative_amounts
+    severity: block
+    description: Negative fare or total (voids and disputes)
+    sql: "fare_amount < 0 OR total_amount < 0"
+  - name: outside_month
+    severity: block
+    description: Pickup outside the reporting month
+    sql: "tpep_pickup_datetime < {month_start} OR tpep_pickup_datetime >= {month_end}"
+  - name: dropoff_before_pickup
+    severity: block
+    description: Dropoff time is not after pickup
+    sql: "tpep_dropoff_datetime <= tpep_pickup_datetime"
+  - name: implausible_distance
+    severity: block
+    description: Trip longer than 200 miles
+    sql: "trip_distance > 200"
+  - name: zero_distance_with_fare
+    severity: warn
+    description: Zero miles but a metered fare (meter or GPS fault)
+    sql: "trip_distance = 0 AND fare_amount > 0"
+  - name: null_passenger_count
+    severity: warn
+    description: Passenger count missing (common for app-dispatched trips)
+    sql: "passenger_count IS NULL"
+  - name: total_mismatch
+    severity: warn
+    description: Total differs from the sum of its components by more than 1 cent
+    sql: "abs(total_amount - (fare_amount + extra + mta_tax + tip_amount + tolls_amount + improvement_surcharge + congestion_surcharge + Airport_fee)) > 0.011"
